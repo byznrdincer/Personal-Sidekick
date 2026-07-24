@@ -1,0 +1,249 @@
+- generic [ref=e1]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - button "Ana menü" [ref=e6] [cursor=pointer]
+        - link "Google" [ref=e11] [cursor=pointer]:
+          - /url: /
+      - generic [ref=e13]:
+        - generic [ref=e15]:
+          - generic:
+            - button "Ana içeriğe geç" [ref=e16]
+            - button "Erişilebilirlikle ilgili geri bildirim" [ref=e19]
+          - navigation [ref=e23]:
+            - link "Keşfet" [ref=e26]
+            - link "Uçuşlar" [ref=e34]
+            - link "Oteller" [ref=e42]
+            - link "Kiralık yerler" [ref=e53]
+        - generic [ref=e70]:
+          - button "Görünümü değiştir" [ref=e72]
+          - tooltip [ref=e75]: Görünümü değiştir
+      - generic [ref=e77]:
+        - button "Google uygulamaları" [ref=e81] [cursor=pointer]
+        - link "Oturum açın" [ref=e85] [cursor=pointer]:
+          - /url: https://accounts.google.com/ServiceLogin?service=searchandassistant&passive=1209600&continue=https://www.google.com/travel/flights&followup=https://www.google.com/travel/flights&ec=GAZAlQM
+  - generic [ref=e93]:
+    - heading "Uçuşlar" [level=1] [ref=e96]
+    - generic [ref=e97]:
+      - search "Uçuş" [ref=e99]:
+        - generic [ref=e101]:
+          - generic [ref=e102]:
+            - combobox "Bilet türünü değiştir. Gidiş dönüş" [ref=e107] [cursor=pointer]:
+              - generic: Gidiş dönüş
+            - button "1 yolcu, yolcu sayısını değiştir." [ref=e113]:
+              - generic [ref=e116]: "1"
+            - combobox "Koltuk sınıfını değiştir. Ekonomi" [ref=e126] [cursor=pointer]:
+              - generic: Ekonomi
+          - generic [ref=e128]:
+            - generic [ref=e129]:
+              - generic [ref=e135]:
+                - combobox "Nereden?" [ref=e136]: İstanbul
+                - generic [ref=e137]: İstanbul
+              - generic [ref=e142]:
+                - button "Başlangıç noktası ile hedefin yerini değiştirin." [disabled]
+              - combobox "Nereye?" [active] [ref=e149]
+            - generic [ref=e161]:
+              - textbox "Gidiş" [ref=e168]
+              - textbox "Dönüş" [ref=e172]
+        - button "Varış noktalarını keşfedin" [ref=e176]:
+          - generic [ref=e181]: Keşfedin
+      - main [ref=e182]:
+        - generic [ref=e183]:
+          - generic [ref=e185]:
+            - generic [ref=e188]:
+              - heading "Seyahat tarihleriniz esnek mi? Yapay zeka ile en iyi uçuş fırsatlarını keşfedin." [level=2] [ref=e190]
+              - generic [ref=e191]: Siz ideal seyahatinizi tarif edin, Google Uçuş Arama sizin için en iyi fırsatları bulsun.
+            - button "Yapay zeka ile fırsatları keşfedin" [ref=e193]
+          - heading "Dünya genelinde uygun fiyatlı uçuşları bulun, rezervasyon yapın ve fiyatları takip edin" [level=1] [ref=e197]
+          - generic [ref=e198]:
+            - generic [ref=e199]:
+              - heading "Türkiye kalkışlı uygun fiyatlı uçuşları bulun" [level=2] [ref=e200]
+              - button "Bu bölüm hakkında daha fazla bilgi" [ref=e203] [cursor=pointer]
+            - generic [ref=e207]:
+              - tablist [ref=e211]:
+                - tab "İstanbul" [selected] [ref=e212] [cursor=pointer]
+                - tab "Antalya" [ref=e213] [cursor=pointer]
+                - tab "Ankara" [ref=e214] [cursor=pointer]
+                - tab "İzmir" [ref=e215] [cursor=pointer]
+              - list [ref=e216]:
+                - listitem [ref=e217]:
+                  - 'button "₺3.219 başlangıç fiyatıyla, İstanbul (SAW) - Trabzon (TZX) uçuşlarını bulun. İşleten: AJet. 1 Eki - 7 Eki. Aktarmasız" [ref=e218] [cursor=pointer]':
+                    - generic [ref=e219]:
+                      - generic [ref=e220]: İstanbul
+                      - generic [ref=e223]: Trabzon
+                    - generic [ref=e224]:
+                      - generic [ref=e225]: 1 Eki - 7 Eki
+                      - generic [ref=e226]:
+                        - generic [ref=e227]: ·
+                        - text: Aktarmasız
+                    - generic [ref=e228]: "en düşük: ₺3.219"
+                - listitem [ref=e233]:
+                  - 'button "₺3.523 başlangıç fiyatıyla, İstanbul (SAW) - Antalya (AYT) uçuşlarını bulun. İşleten: AJet. 30 Tem - 5 Ağu. Aktarmasız" [ref=e234] [cursor=pointer]':
+                    - generic [ref=e235]:
+                      - generic [ref=e236]: İstanbul
+                      - generic [ref=e239]: Antalya
+                    - generic [ref=e240]:
+                      - generic [ref=e241]: 30 Tem - 5 Ağu
+                      - generic [ref=e242]:
+                        - generic [ref=e243]: ·
+                        - text: Aktarmasız
+                    - generic [ref=e244]: "en düşük: ₺3.523"
+                - listitem [ref=e249]:
+                  - 'button "₺2.820 başlangıç fiyatıyla, İstanbul (SAW) - İzmir (ADB) uçuşlarını bulun. İşleten: AJet. 3 Eyl - 9 Eyl. Aktarmasız" [ref=e250] [cursor=pointer]':
+                    - generic [ref=e251]:
+                      - generic [ref=e252]: İstanbul
+                      - generic [ref=e255]: İzmir
+                    - generic [ref=e256]:
+                      - generic [ref=e257]: 3 Eyl - 9 Eyl
+                      - generic [ref=e258]:
+                        - generic [ref=e259]: ·
+                        - text: Aktarmasız
+                    - generic [ref=e260]: "en düşük: ₺2.820"
+                - text: · · · · · · · · ·
+              - generic [ref=e265]:
+                - button "İstanbul kalkışlı diğer uçuşları keşfedin" [ref=e266] [cursor=pointer]
+                - button [ref=e267]:
+                  - generic [ref=e270]: Varış noktalarını keşfedin
+          - generic [ref=e271]:
+            - heading "En iyi uçak bileti fırsatlarını bulmanıza yardımcı olacak faydalı araçlar" [level=2] [ref=e272]
+            - generic [ref=e273]:
+              - tablist [ref=e274]:
+                - tab "En düşük fiyatlı uçuşların olduğu günleri bulun Tarih tablosu ve Fiyat grafiği, en iyi uçuş fırsatlarına erişmenizi kolaylaştırır." [selected] [ref=e275] [cursor=pointer]:
+                  - generic [ref=e279]:
+                    - generic [ref=e280]: En düşük fiyatlı uçuşların olduğu günleri bulun
+                    - generic [ref=e281]: Tarih tablosu ve Fiyat grafiği, en iyi uçuş fırsatlarına erişmenizi kolaylaştırır.
+                - tab "Fiyat analizleriyle rezervasyon için en uygun zamanı öğrenin Fiyat geçmişi ve trend verileri, en uygun fiyatlı uçuştan yararlanmak için ne zaman rezervasyon yapmanız gerektiğini gösterir." [ref=e282] [cursor=pointer]:
+                  - generic [ref=e286]:
+                    - generic [ref=e287]: Fiyat analizleriyle rezervasyon için en uygun zamanı öğrenin
+                    - generic [ref=e288]: Fiyat geçmişi ve trend verileri, en uygun fiyatlı uçuştan yararlanmak için ne zaman rezervasyon yapmanız gerektiğini gösterir.
+                - tab "Seyahatiniz için uçuş fiyatlarını takip edin Henüz rezervasyon yapmaya hazır değil misiniz? Rota veya uçuşun fiyat değişikliklerini takip edin ve fiyatlar düştüğünde bildirim alın." [ref=e289] [cursor=pointer]:
+                  - generic [ref=e294]:
+                    - generic [ref=e295]: Seyahatiniz için uçuş fiyatlarını takip edin
+                    - generic [ref=e296]: Henüz rezervasyon yapmaya hazır değil misiniz? Rota veya uçuşun fiyat değişikliklerini takip edin ve fiyatlar düştüğünde bildirim alın.
+                - tab "Yapay zeka ile en iyi uçuş fırsatlarını keşfedin. Siz aklınızdaki tatili tarif edin, Google Uçuş Arama sizin için en iyi fırsatları bulsun." [ref=e297] [cursor=pointer]:
+                  - generic [ref=e301]:
+                    - generic [ref=e302]: Yapay zeka ile en iyi uçuş fırsatlarını keşfedin.
+                    - generic [ref=e303]: Siz aklınızdaki tatili tarif edin, Google Uçuş Arama sizin için en iyi fırsatları bulsun.
+              - tabpanel "En düşük fiyatlı uçuşların olduğu günleri bulun Tarih tablosu ve Fiyat grafiği, en iyi uçuş fırsatlarına erişmenizi kolaylaştırır." [ref=e304]:
+                - generic [ref=e305]: Seyahat tarihlerinizi seçmenize yardımcı olacak faydalı araçlar
+                - generic [ref=e306]: Seyahat tarihleriniz kesin değilse yukarıdaki formu kullanarak belirli bir tarih aralığı için arama yapabilirsiniz. Ardından, Ara sayfasında Takvim ve Fiyat grafiği seçeneklerini kullanarak en uygun fiyatlı uçuşların olduğu günleri bulabilir ve bilet rezervasyonunuzu yapabilirsiniz.
+          - generic [ref=e308]:
+            - heading "Türkiye kalkışlı uçakla gidilecek popüler varış noktaları" [level=2] [ref=e309]
+            - generic [ref=e312]:
+              - link "Londra şehir manzarası Londra" [ref=e314] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-london.html
+                - img "Londra şehir manzarası" [ref=e316]
+                - generic [ref=e317]: Londra
+              - link "İstanbul şehir manzarası İstanbul" [ref=e319] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-istanbul.html
+                - img "İstanbul şehir manzarası" [ref=e321]
+                - generic [ref=e322]: İstanbul
+              - link "Antalya şehir manzarası Antalya" [ref=e324] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-antalya.html
+                - img "Antalya şehir manzarası" [ref=e326]
+                - generic [ref=e327]: Antalya
+              - link "Ankara şehir manzarası Ankara" [ref=e329] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-ankara.html
+                - img "Ankara şehir manzarası" [ref=e331]
+                - generic [ref=e332]: Ankara
+              - link "İzmir şehir manzarası İzmir" [ref=e334] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-izmir.html
+                - img "İzmir şehir manzarası" [ref=e336]
+                - generic [ref=e337]: İzmir
+              - link "Kırklar şehir manzarası Kırklar" [ref=e339] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-k%C4%B1rklar.html
+                - img "Kırklar şehir manzarası" [ref=e341]
+                - generic [ref=e342]: Kırklar
+              - link "Mersin şehir manzarası Mersin" [ref=e344] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-mersin.html
+                - img "Mersin şehir manzarası" [ref=e346]
+                - generic [ref=e347]: Mersin
+              - link "Moskova şehir manzarası Moskova" [ref=e349] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-moscow.html
+                - img "Moskova şehir manzarası" [ref=e351]
+                - generic [ref=e352]: Moskova
+              - link "Paris şehir manzarası Paris" [ref=e354] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-paris.html
+                - img "Paris şehir manzarası" [ref=e356]
+                - generic [ref=e357]: Paris
+              - link "Düsseldorf şehir manzarası Düsseldorf" [ref=e359] [cursor=pointer]:
+                - /url: https://www.google.com/travel/flights/flights-to-dusseldorf.html
+                - img "Düsseldorf şehir manzarası" [ref=e361]
+                - generic [ref=e362]: Düsseldorf
+          - generic [ref=e363]:
+            - heading "Sık sorulan sorular" [level=2] [ref=e365]
+            - group "Sık sorulan sorular" [ref=e366]:
+              - generic [ref=e368] [cursor=pointer]:
+                - generic [ref=e369]: Türkiye kalkışlı uçuşlar için en uygun varış noktaları hangileri?
+                - button "Türkiye kalkışlı uçuşlar için en uygun varış noktaları hangileri?" [ref=e372]
+              - generic [ref=e378] [cursor=pointer]:
+                - generic [ref=e379]: Son dakika uçuş fırsatlarını nasıl bulabilirim?
+                - button "Son dakika uçuş fırsatlarını nasıl bulabilirim?" [ref=e382]
+              - generic [ref=e388] [cursor=pointer]:
+                - generic [ref=e389]: Hafta sonu seyahatleri için nasıl uygun fiyatlı uçuş bulabilirim?
+                - button "Hafta sonu seyahatleri için nasıl uygun fiyatlı uçuş bulabilirim?" [ref=e392]
+              - generic [ref=e398] [cursor=pointer]:
+                - generic [ref=e399]: Seyahat planlarım esnekse uçuş fırsatlarını nasıl bulabilirim?
+                - button "Seyahat planlarım esnekse uçuş fırsatlarını nasıl bulabilirim?" [ref=e402]
+              - generic [ref=e408] [cursor=pointer]:
+                - generic [ref=e409]: Her yere uygun fiyatlı uçuşları nasıl bulabilirim?
+                - button "Her yere uygun fiyatlı uçuşları nasıl bulabilirim?" [ref=e412]
+              - generic [ref=e418] [cursor=pointer]:
+                - generic [ref=e419]: Seyahatim için uçuş uyarılarını nasıl alabilirim?
+                - button "Seyahatim için uçuş uyarılarını nasıl alabilirim?" [ref=e422]
+          - heading "Daha fazla uçuşa göz atın" [level=2] [ref=e427]
+          - generic [ref=e428]:
+            - heading "Popüler rotalardaki ucuz uçuşları keşfedin" [level=3] [ref=e429]
+            - generic [ref=e431]:
+              - tablist [ref=e432]:
+                - generic [ref=e435]:
+                  - tab "Türkiye bölgesindeki şehirlerden kalkan uçuşlar" [selected] [ref=e437] [cursor=pointer]
+                  - tab "Türkiye kalkışlı uluslararası uçuşlar" [ref=e440] [cursor=pointer]
+                  - tab "Türkiye bölgesindeki yurt içi uçuşlar" [ref=e443] [cursor=pointer]
+              - tabpanel "Türkiye bölgesindeki şehirlerden kalkan uçuşlar" [ref=e446]:
+                - generic [ref=e448]:
+                  - link "İstanbul kalkışlı uçuşlar" [ref=e449] [cursor=pointer]:
+                    - /url: https://www.google.com/travel/flights/flights-from-istanbul.html
+                  - link "Antalya kalkışlı uçuşlar" [ref=e450] [cursor=pointer]:
+                    - /url: https://www.google.com/travel/flights/flights-from-antalya.html
+                  - link "Ankara kalkışlı uçuşlar" [ref=e451] [cursor=pointer]:
+                    - /url: https://www.google.com/travel/flights/flights-from-ankara.html
+                  - link "İzmir kalkışlı uçuşlar" [ref=e452] [cursor=pointer]:
+                    - /url: https://www.google.com/travel/flights/flights-from-izmir.html
+                  - link "Mersin kalkışlı uçuşlar" [ref=e453] [cursor=pointer]:
+                    - /url: https://www.google.com/travel/flights/flights-from-mersin.html
+                  - link "Kayseri kalkışlı uçuşlar" [ref=e454] [cursor=pointer]:
+                    - /url: https://www.google.com/travel/flights/flights-from-kayseri.html
+      - contentinfo [ref=e457]:
+        - generic [ref=e459]:
+          - button "Dil·Türkçe" [ref=e460]
+          - button "Konum·Türkiye" [ref=e466]
+          - button "Para birimi TRY" [ref=e473]:
+            - generic [ref=e485]: Para birimi·TRY
+        - generic [ref=e487]:
+          - paragraph [ref=e488]: "Uygulanan mevcut dil ve para birimi seçenekleri: Türkçe - Türkiye - TRY"
+          - paragraph [ref=e489]:
+            - text: Görüntülenen para birimleri, uçak biletlerini satın almak için kullanılan para birimlerinden farklı olabilir.
+            - link "Para birimleri hakkında daha fazla bilgi edinin" [ref=e490] [cursor=pointer]:
+              - /url: https://www.google.com/googlefinance/disclaimer?hl=tr&gl=TR
+              - text: Daha fazla bilgi
+          - paragraph [ref=e491]: Fiyatlar nihai olup en ucuz yaygın ödeme yöntemi (sağlayıcıya göre değişebilir) için ödeme ücretleri dahil olmak üzere tüm vergi ve ücretleri içerir. Diğer ödeme türleri, bagaj, yemek, WLAN ya da diğer ek hizmetler için fazladan ücretler uygulanabilir. Fiyatlar, uygunluk durumu ve seyahat ayrıntıları, iş ortaklarımızdan alınan en son bilgilere dayanır. Bu bilgiler, 24 saatten kısa süre içinde sonuçlarda gösterilir. İş ortaklarımız tarafından ek koşullar da uygulanabilir. Bu durumda rezervasyondan önce fiyatlar ve koşullar hakkında servis sağlayıcılara danışmalısınız.
+        - generic [ref=e492]:
+          - link "Google Seyahat Hakkında" [ref=e493] [cursor=pointer]:
+            - /url: https://about.google/?hl=tr
+            - text: Hakkında
+          - link "Gizlilik" [ref=e494] [cursor=pointer]:
+            - /url: https://policies.google.com/privacy?hl=tr
+          - link "Şartlar" [ref=e495] [cursor=pointer]:
+            - /url: https://policies.google.com/terms?hl=tr
+          - link "Görüşlerinizi bildirin" [ref=e496] [cursor=pointer]:
+            - /url: ./#0
+          - link "Yardım Merkezi" [ref=e497] [cursor=pointer]:
+            - /url: https://support.google.com/travel/?hl=tr#topic=2475360
+        - generic [ref=e499]:
+          - generic [ref=e503]:
+            - generic [ref=e504] [cursor=pointer]: Uluslararası siteler
+            - button "Uluslararası siteler" [ref=e507]
+          - generic [ref=e515]:
+            - generic [ref=e516] [cursor=pointer]: Uçuşları inceleyin
+            - button "Uçuşları inceleyin" [ref=e519]
