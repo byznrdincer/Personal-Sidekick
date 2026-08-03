@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.git/
+.gitignore
+*.wav
+!voice_reference.wav
+hf_cache/
+.cache/
+*.jpg
+*.png
+

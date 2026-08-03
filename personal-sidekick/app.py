@@ -12,7 +12,8 @@ from sidekick.agent import build_agent
 from speech.tts_text_processor import TTSTextProcessor
 
 load_dotenv()
-
+WHISPER_URL = os.environ.get("WHISPER_URL", "http://127.0.0.1:8002")
+CHATTERBOX_URL = os.environ.get("CHATTERBOX_URL", "http://127.0.0.1:8001")
 
 agent = None
 thread_id = str(uuid.uuid4())
@@ -453,7 +454,7 @@ def transcribe_audio(audio_path: str) -> str:
 
     with open(audio_path, "rb") as f:
         response = requests.post(
-            "http://127.0.0.1:8002/transcribe",
+            f"{WHISPER_URL}/transcribe",
             files={
                 "file": (
                     os.path.basename(audio_path),
@@ -535,7 +536,7 @@ def synthesize_speech(text: str):
     try:
         for index, chunk in enumerate(chunks):
             response = requests.post(
-                "http://127.0.0.1:8001/tts",
+                f"{CHATTERBOX_URL}/tts",
                 json={"text": chunk},
                 timeout=300,
             )

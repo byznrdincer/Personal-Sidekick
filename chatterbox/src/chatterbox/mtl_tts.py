@@ -1,8 +1,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 import os
+import time
+from typing import Generator, Optional, Tuple
 
 import librosa
+import numpy as np
 import torch
 import perth
 import torch.nn.functional as F
@@ -152,6 +155,16 @@ class Conditionals:
         return cls(T3Cond(**kwargs['t3']), kwargs['gen'])
 
 
+@dataclass
+class StreamingMetrics:
+    """Performance metrics for streaming TTS generation."""
+    latency_to_first_chunk: Optional[float] = None
+    rtf: Optional[float] = None
+    total_generation_time: Optional[float] = None
+    total_audio_duration: Optional[float] = None
+    chunk_count: int = 0
+
+
 class ChatterboxMultilingualTTS:
     ENC_COND_LEN = 6 * S3_SR
     DEC_COND_LEN = 10 * S3GEN_SR
@@ -276,6 +289,347 @@ class ChatterboxMultilingualTTS:
             emotion_adv=exaggeration * torch.ones(1, 1, 1),
         ).to(device=self.device)
         self.conds = Conditionals(t3_cond, s3gen_ref_dict)
+
+    def inference_stream(
+        self,
+        *,
+        t3_cond: T3Cond,
+        text_tokens: torch.Tensor,
+        max_new_tokens: int = 1000,
+        temperature: float = 0.8,
+        cfg_weight: float = 0.5,
+        repetition_penalty: float = 1.2,
+        top_p: float = 1.0,
+        chunk_size: int = 25,
+        subsequent_chunk_size: Optional[int] = None,
+    ) -> Generator[torch.Tensor, None, None]:
+        """Yield generated speech tokens in bounded chunks."""
+        from transformers.generation.logits_process import (
+            RepetitionPenaltyLogitsProcessor,
+            TopPLogitsWarper,
+        )
+        from .models.t3.inference.t3_hf_backend import T3HuggingfaceBackend
+
+        text_tokens = torch.atleast_2d(text_tokens).to(
+            dtype=torch.long,
+            device=self.device,
+        )
+        initial_speech_tokens = (
+            self.t3.hp.start_speech_token * torch.ones_like(text_tokens[:, :1])
+        )
+        embeds, len_cond = self.t3.prepare_input_embeds(
+            t3_cond=t3_cond,
+            text_tokens=text_tokens,
+            speech_tokens=initial_speech_tokens,
+        )
+
+        if not self.t3.compiled:
+            self.t3.patched_model = T3HuggingfaceBackend(
+                config=self.t3.cfg,
+                llama=self.t3.tfmr,
+                speech_enc=self.t3.speech_emb,
+                speech_head=self.t3.speech_head,
+            )
+            self.t3.compiled = True
+
+        device = embeds.device
+        bos_token = torch.tensor(
+            [[self.t3.hp.start_speech_token]],
+            dtype=torch.long,
+            device=device,
+        )
+        bos_embed = self.t3.speech_emb(bos_token)
+        bos_embed = bos_embed + self.t3.speech_pos_emb.get_fixed_embedding(0)
+        bos_embed = torch.cat([bos_embed, bos_embed])
+        inputs_embeds = torch.cat([embeds, bos_embed], dim=1)
+
+        generated_ids = bos_token.clone()
+        chunk_buffer = []
+        active_chunk_size = chunk_size
+        next_chunk_size = subsequent_chunk_size or chunk_size
+        top_p_warper = TopPLogitsWarper(top_p=top_p) if top_p < 1.0 else None
+        repetition_processor = (
+            RepetitionPenaltyLogitsProcessor(penalty=repetition_penalty)
+            if repetition_penalty != 1.0
+            else None
+        )
+
+        output = self.t3.patched_model(
+            inputs_embeds=inputs_embeds,
+            past_key_values=None,
+            use_cache=True,
+            output_attentions=False,
+            output_hidden_states=True,
+            return_dict=True,
+        )
+        past = output.past_key_values
+
+        for i in range(max_new_tokens):
+            logits = output.logits[:, -1, :]
+            logits_cond = logits[0:1]
+            logits_uncond = logits[1:2]
+            logits = logits_cond + cfg_weight * (logits_cond - logits_uncond)
+            logits = logits.squeeze(1)
+
+            if temperature != 1.0:
+                logits = logits / temperature
+            if repetition_processor is not None:
+                logits = repetition_processor(generated_ids, logits)
+            if top_p_warper is not None:
+                logits = top_p_warper(generated_ids, logits)
+
+            probs = torch.softmax(logits, dim=-1)
+            next_token = torch.multinomial(probs, num_samples=1)
+            chunk_buffer.append(next_token)
+            generated_ids = torch.cat([generated_ids, next_token], dim=1)
+
+            if next_token.item() == self.t3.hp.stop_speech_token:
+                if chunk_buffer:
+                    yield torch.cat(chunk_buffer, dim=1)
+                    chunk_buffer = []
+                break
+
+            if len(chunk_buffer) >= active_chunk_size:
+                yield torch.cat(chunk_buffer, dim=1)
+                chunk_buffer = []
+                active_chunk_size = next_chunk_size
+
+            next_token_embed = self.t3.speech_emb(next_token)
+            next_token_embed = (
+                next_token_embed
+                + self.t3.speech_pos_emb.get_fixed_embedding(i + 1)
+            )
+            next_token_embed = torch.cat([next_token_embed, next_token_embed])
+            output = self.t3.patched_model(
+                inputs_embeds=next_token_embed,
+                past_key_values=past,
+                use_cache=True,
+                output_attentions=False,
+                output_hidden_states=True,
+                return_dict=True,
+            )
+            past = output.past_key_values
+        else:
+            if chunk_buffer:
+                yield torch.cat(chunk_buffer, dim=1)
+
+    def _process_token_buffer(
+        self,
+        token_buffer,
+        all_tokens_so_far,
+        context_window,
+        start_time,
+        metrics,
+        print_metrics,
+        fade_duration=0.02,
+    ):
+        """Decode one speech-token chunk with trailing context."""
+        new_tokens = torch.cat(token_buffer, dim=-1)
+        if len(all_tokens_so_far) > 0:
+            context_tokens = (
+                all_tokens_so_far[-context_window:]
+                if len(all_tokens_so_far) > context_window
+                else all_tokens_so_far
+            )
+            tokens_to_process = torch.cat(
+                [context_tokens, new_tokens],
+                dim=-1,
+            )
+            context_length = len(context_tokens)
+        else:
+            tokens_to_process = new_tokens
+            context_length = 0
+
+        clean_tokens = drop_invalid_tokens(tokens_to_process).to(self.device)
+        if len(clean_tokens) == 0:
+            return None, 0.0, False
+
+        wav, _ = self.s3gen.inference(
+            speech_tokens=clean_tokens,
+            ref_dict=self.conds.gen,
+        )
+        wav = wav.squeeze(0).detach().cpu().numpy()
+
+        if context_length > 0:
+            samples_per_token = len(wav) / len(clean_tokens)
+            skip_samples = int(context_length * samples_per_token)
+            audio_chunk = wav[skip_samples:]
+        else:
+            audio_chunk = wav
+
+        if len(audio_chunk) == 0:
+            return None, 0.0, False
+
+        fade_samples = min(int(fade_duration * self.sr), len(audio_chunk))
+        if fade_samples > 0:
+            fade_in = np.linspace(
+                0.0,
+                1.0,
+                fade_samples,
+                dtype=audio_chunk.dtype,
+            )
+            audio_chunk[:fade_samples] *= fade_in
+
+        audio_duration = len(audio_chunk) / self.sr
+        watermarked_chunk = self.watermarker.apply_watermark(
+            audio_chunk,
+            sample_rate=self.sr,
+        )
+        audio_tensor = torch.from_numpy(watermarked_chunk).unsqueeze(0)
+
+        if metrics.chunk_count == 0:
+            metrics.latency_to_first_chunk = time.time() - start_time
+            if print_metrics:
+                print(
+                    "Latency to first chunk: "
+                    f"{metrics.latency_to_first_chunk:.3f}s"
+                )
+
+        metrics.chunk_count += 1
+        return audio_tensor, audio_duration, True
+
+    def generate_stream(
+        self,
+        text: str,
+        language_id: str,
+        audio_prompt_path: Optional[str] = None,
+        exaggeration: float = 0.5,
+        cfg_weight: float = 0.5,
+        temperature: float = 0.8,
+        repetition_penalty: float = 1.2,
+        top_p: float = 1.0,
+        chunk_size: int = 25,
+        subsequent_chunk_size: Optional[int] = None,
+        context_window: int = 50,
+        fade_duration: float = 0.02,
+        print_metrics: bool = True,
+    ) -> Generator[Tuple[torch.Tensor, StreamingMetrics], None, None]:
+        """Yield multilingual audio chunks as soon as they are decoded."""
+        start_time = time.time()
+        metrics = StreamingMetrics()
+
+        if language_id and language_id.lower() not in SUPPORTED_LANGUAGES:
+            supported_langs = ", ".join(SUPPORTED_LANGUAGES.keys())
+            raise ValueError(
+                f"Unsupported language_id '{language_id}'. "
+                f"Supported languages: {supported_langs}"
+            )
+
+        if audio_prompt_path:
+            self.prepare_conditionals(
+                audio_prompt_path,
+                exaggeration=exaggeration,
+            )
+        else:
+            assert self.conds is not None, (
+                "Please `prepare_conditionals` first "
+                "or specify `audio_prompt_path`"
+            )
+
+        current_exaggeration = float(
+            self.conds.t3.emotion_adv[0, 0, 0].item()
+        )
+        if float(exaggeration) != current_exaggeration:
+            cond = self.conds.t3
+            self.conds.t3 = T3Cond(
+                speaker_emb=cond.speaker_emb,
+                cond_prompt_speech_tokens=cond.cond_prompt_speech_tokens,
+                emotion_adv=exaggeration * torch.ones(1, 1, 1),
+            ).to(device=self.device)
+
+        text = punc_norm(text)
+        text_tokens = self.tokenizer.text_to_tokens(
+            text,
+            language_id=language_id.lower() if language_id else None,
+        ).to(self.device)
+        text_tokens = torch.cat([text_tokens, text_tokens], dim=0)
+
+        sot = self.t3.hp.start_text_token
+        eot = self.t3.hp.stop_text_token
+        text_tokens = F.pad(text_tokens, (1, 0), value=sot)
+        text_tokens = F.pad(text_tokens, (0, 1), value=eot)
+
+        total_audio_length = 0.0
+        all_tokens_processed = []
+        total_t3_time = 0.0
+        total_s3gen_time = 0.0
+        t3_started = time.perf_counter()
+
+        with torch.inference_mode():
+            for token_chunk in self.inference_stream(
+                t3_cond=self.conds.t3,
+                text_tokens=text_tokens,
+                max_new_tokens=1000,
+                temperature=temperature,
+                cfg_weight=cfg_weight,
+                repetition_penalty=repetition_penalty,
+                top_p=top_p,
+                chunk_size=chunk_size,
+                subsequent_chunk_size=subsequent_chunk_size,
+            ):
+                t3_elapsed = time.perf_counter() - t3_started
+                total_t3_time += t3_elapsed
+                chunk_index = metrics.chunk_count + 1
+
+                token_chunk = token_chunk[0]
+                s3gen_started = time.perf_counter()
+                audio_tensor, audio_duration, success = (
+                    self._process_token_buffer(
+                        [token_chunk],
+                        all_tokens_processed,
+                        context_window,
+                        start_time,
+                        metrics,
+                        print_metrics,
+                        fade_duration,
+                    )
+                )
+                s3gen_elapsed = time.perf_counter() - s3gen_started
+                total_s3gen_time += s3gen_elapsed
+
+                if print_metrics:
+                    print(f"T3 chunk {chunk_index}: {t3_elapsed:.3f}s")
+                    print(
+                        f"S3Gen chunk {chunk_index}: "
+                        f"{s3gen_elapsed:.3f}s"
+                    )
+
+                if success:
+                    total_audio_length += audio_duration
+                    yield audio_tensor, metrics
+
+                if len(all_tokens_processed) == 0:
+                    all_tokens_processed = token_chunk
+                else:
+                    all_tokens_processed = torch.cat(
+                        [all_tokens_processed, token_chunk],
+                        dim=-1,
+                    )
+
+                t3_started = time.perf_counter()
+
+        if print_metrics:
+            print(f"Toplam T3 süresi: {total_t3_time:.3f}s")
+            print(
+                f"Toplam S3Gen aşaması: "
+                f"{total_s3gen_time:.3f}s"
+            )
+
+        metrics.total_generation_time = time.time() - start_time
+        metrics.total_audio_duration = total_audio_length
+        if total_audio_length > 0:
+            metrics.rtf = metrics.total_generation_time / total_audio_length
+            if print_metrics:
+                print(
+                    f"Total generation time: "
+                    f"{metrics.total_generation_time:.3f}s"
+                )
+                print(
+                    f"Total audio duration: "
+                    f"{metrics.total_audio_duration:.3f}s"
+                )
+                print(f"RTF (Real-Time Factor): {metrics.rtf:.3f}")
+                print(f"Total chunks yielded: {metrics.chunk_count}")
 
     def generate(
         self,
