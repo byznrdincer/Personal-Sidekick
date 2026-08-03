@@ -23,7 +23,6 @@
 **/*.bin
 **/*.onnx
 **/checkpoints/
-**/models/
 **/model-cache/
 **/.cache/
 **/huggingface/

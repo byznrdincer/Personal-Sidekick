@@ -14,9 +14,16 @@ services:
       context: ./chatterbox
     container_name: voice-sidekick-chatterbox
     ports:
-      - "8001:8001"
+      - "8011:8001"
     volumes:
       - chatterbox-cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     restart: unless-stopped
 
   personal-sidekick:
