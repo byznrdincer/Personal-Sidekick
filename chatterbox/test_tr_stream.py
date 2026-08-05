@@ -1,120 +1,294 @@
-import queue
-import threading
 import time
+import wave
 
+import numpy as np
+import requests
 import sounddevice as sd
-import torch
-import torchaudio as ta
-
-from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
 
 TEXT = (
     "Merhaba, bugün sizinle gerçek zamanlı Türkçe ses üretimi "
     "üzerine kısa bir deneme yapıyoruz."
 )
-NORMAL_OUTPUT = "test_turkish_normal.wav"
-STREAM_OUTPUT = "test_turkish_streaming.wav"
-CHUNK_SIZE = 25
+
+STREAM_URL = "http://127.0.0.1:8021/tts/stream"
+OUTPUT_FILE = "test_turkish_streaming_h200.wav"
+
+DEFAULT_SAMPLE_RATE = 24000
+NETWORK_READ_BYTES = 48000
+PREBUFFER_SECONDS = 0.25
 
 
-def audio_player_worker(audio_queue, sample_rate):
-    """Play completed audio chunks in their generation order."""
-    while True:
-        audio_chunk = audio_queue.get()
-        try:
-            if audio_chunk is None:
-                return
-            audio_np = audio_chunk.squeeze().cpu().numpy()
-            sd.play(audio_np, sample_rate)
-            sd.wait()
-        finally:
-            audio_queue.task_done()
+def main():
 
+    print("H200 streaming testi başlıyor...")
 
-device = "mps" if torch.backends.mps.is_available() else "cpu"
-print("Device:", device)
+    request_started = time.perf_counter()
 
-model = ChatterboxMultilingualTTS.from_pretrained(
-    device=device,
-    t3_model="v3",
-)
+    try:
 
-print("\n1) Normal Türkçe üretim başlıyor...")
-torch.manual_seed(1234)
-normal_start = time.time()
-normal_wav = model.generate(
-    TEXT,
-    language_id="tr",
-    exaggeration=0.50,
-    cfg_weight=0.30,
-    temperature=0.8,
-    repetition_penalty=1.0,
-    min_p=0.05,
-    top_p=1.0,
-)
-normal_time = time.time() - normal_start
-normal_duration = normal_wav.shape[-1] / model.sr
-ta.save(NORMAL_OUTPUT, normal_wav.cpu(), model.sr)
-
-print(f"Normal üretim süresi: {normal_time:.3f}s")
-print(f"Normal ses süresi: {normal_duration:.3f}s")
-print(f"Normal RTF: {normal_time / normal_duration:.3f}")
-print(f"Kaydedildi: {NORMAL_OUTPUT}")
-
-print("\n2) Streaming Türkçe üretim başlıyor...")
-torch.manual_seed(1234)
-audio_queue = queue.Queue()
-audio_thread = threading.Thread(
-    target=audio_player_worker,
-    args=(audio_queue, model.sr),
-    daemon=True,
-)
-audio_thread.start()
-
-streamed_chunks = []
-last_metrics = None
-
-try:
-    for audio_chunk, metrics in model.generate_stream(
-        text=TEXT,
-        language_id="tr",
-        exaggeration=0.50,
-        cfg_weight=0.30,
-        temperature=0.8,
-        repetition_penalty=1.0,
-        top_p=1.0,
-        chunk_size=CHUNK_SIZE,
-        context_window=50,
-        fade_duration=0.02,
-        print_metrics=True,
-    ):
-        last_metrics = metrics
-        streamed_chunks.append(audio_chunk)
-        audio_queue.put(audio_chunk.clone())
-        chunk_duration = audio_chunk.shape[-1] / model.sr
-        print(
-            f"Ses parçası {metrics.chunk_count} alındı: "
-            f"{chunk_duration:.3f}s"
+        response = requests.post(
+            STREAM_URL,
+            json={"text": TEXT},
+            stream=True,
+            timeout=(10, 300),
         )
-finally:
-    audio_queue.join()
-    audio_queue.put(None)
-    audio_queue.join()
-    audio_thread.join(timeout=2)
 
-if streamed_chunks:
-    streaming_wav = torch.cat(streamed_chunks, dim=-1)
-    ta.save(STREAM_OUTPUT, streaming_wav.cpu(), model.sr)
-    print(f"Kaydedildi: {STREAM_OUTPUT}")
-    print(f"Toplam parça: {len(streamed_chunks)}")
-    if last_metrics is not None:
-        print(
-            "İlk ses gecikmesi: "
-            f"{last_metrics.latency_to_first_chunk:.3f}s"
+        response.raise_for_status()
+
+    except requests.RequestException as e:
+
+        print(f"[BAĞLANTI HATASI] {e}")
+        return
+
+    sample_rate = int(
+        response.headers.get(
+            "X-Sample-Rate",
+            DEFAULT_SAMPLE_RATE,
         )
-        print(f"Streaming RTF: {last_metrics.rtf:.3f}")
-else:
-    print("Streaming ses parçası üretilemedi.")
+    )
 
-print("\nTÜRKÇE NORMAL/STREAMING TESTİ TAMAMLANDI")
+    channels = int(
+        response.headers.get(
+            "X-Channels",
+            1,
+        )
+    )
+
+    audio_format = response.headers.get(
+        "X-Audio-Format",
+        "pcm_s16le",
+    )
+
+    print(f"HTTP durum kodu: {response.status_code}")
+    print(f"Sample rate: {sample_rate}")
+    print(f"Channels: {channels}")
+    print(f"Format: {audio_format}")
+
+    received_pcm = bytearray()
+    playback_buffer = bytearray()
+
+    first_byte_time = None
+    playback_started = False
+
+    network_piece_count = 0
+    played_sample_count = 0
+
+    prebuffer_bytes = int(
+        sample_rate
+        * channels
+        * 2
+        * PREBUFFER_SECONDS
+    )
+
+    try:
+
+        with sd.OutputStream(
+            samplerate=sample_rate,
+            channels=channels,
+            dtype="float32",
+            latency="high",
+        ) as output_stream:
+
+            print("[PLAYER] Hazır")
+
+            for network_data in response.iter_content(
+                chunk_size=NETWORK_READ_BYTES
+            ):
+
+                if not network_data:
+                    continue
+
+                if first_byte_time is None:
+
+                    first_byte_time = time.perf_counter()
+
+                    print(
+                        f"İlk ses verisi: "
+                        f"{first_byte_time - request_started:.3f}s"
+                    )
+
+                network_piece_count += 1
+
+                print(
+                    f"\n[DEBUG] paket={network_piece_count}"
+                )
+
+                print(
+                    f"[DEBUG] byte={len(network_data)}"
+                )
+
+                print(
+                    f"[DEBUG] ilk16={network_data[:16]}"
+                )
+
+                received_pcm.extend(network_data)
+                playback_buffer.extend(network_data)
+
+                usable_byte_count = (
+                    len(playback_buffer) // 2
+                ) * 2
+
+                if not playback_started:
+
+                    if usable_byte_count < prebuffer_bytes:
+
+                        print(
+                            f"[BUFFER] "
+                            f"{usable_byte_count}/"
+                            f"{prebuffer_bytes}"
+                        )
+
+                        continue
+
+                    playback_started = True
+
+                    print(
+                        "[PLAYER] Canlı oynatma başladı"
+                    )
+
+                if usable_byte_count == 0:
+                    continue
+
+                pcm_bytes = bytes(
+                    playback_buffer[:usable_byte_count]
+                )
+
+                del playback_buffer[:usable_byte_count]
+
+                pcm16 = np.frombuffer(
+                    pcm_bytes,
+                    dtype="<i2",
+                )
+
+                print(
+                    f"[PCM] "
+                    f"min={pcm16.min()} "
+                    f"max={pcm16.max()}"
+                )
+
+                audio_float = (
+                    pcm16.astype(np.float32)
+                    / 32768.0
+                )
+
+                print(
+                    f"[FLOAT] "
+                    f"min={audio_float.min():.3f} "
+                    f"max={audio_float.max():.3f}"
+                )
+
+                if channels == 1:
+
+                    audio_float = audio_float.reshape(
+                        -1,
+                        1,
+                    )
+
+                else:
+
+                    audio_float = audio_float.reshape(
+                        -1,
+                        channels,
+                    )
+
+                output_stream.write(audio_float)
+
+                played_sample_count += (
+                    len(pcm16) // channels
+                )
+
+                print(
+                    f"[PLAY] "
+                    f"süre="
+                    f"{len(pcm16) / channels / sample_rate:.3f}s"
+                )
+
+            usable_byte_count = (
+                len(playback_buffer) // 2
+            ) * 2
+
+            if usable_byte_count > 0:
+
+                pcm16 = np.frombuffer(
+                    bytes(
+                        playback_buffer[
+                            :usable_byte_count
+                        ]
+                    ),
+                    dtype="<i2",
+                )
+
+                audio_float = (
+                    pcm16.astype(np.float32)
+                    / 32768.0
+                )
+
+                if channels == 1:
+
+                    audio_float = audio_float.reshape(
+                        -1,
+                        1,
+                    )
+
+                else:
+
+                    audio_float = audio_float.reshape(
+                        -1,
+                        channels,
+                    )
+
+                output_stream.write(audio_float)
+
+            output_stream.stop()
+
+    except sd.PortAudioError as e:
+
+        print(f"[SES HATASI] {e}")
+
+        print(sd.query_devices())
+
+        return
+
+    with wave.open(
+        OUTPUT_FILE,
+        "wb",
+    ) as wav_file:
+
+        wav_file.setnchannels(channels)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(sample_rate)
+        wav_file.writeframes(received_pcm)
+
+    total_audio_seconds = (
+        played_sample_count / sample_rate
+    )
+
+    total_elapsed = (
+        time.perf_counter()
+        - request_started
+    )
+
+    print(f"\nKaydedildi: {OUTPUT_FILE}")
+    print(
+        f"Toplam ağ parçası: "
+        f"{network_piece_count}"
+    )
+
+    print(
+        f"Toplam ses süresi: "
+        f"{total_audio_seconds:.3f}s"
+    )
+
+    print(
+        f"Toplam süre: "
+        f"{total_elapsed:.3f}s"
+    )
+
+    print(
+        "\nH200 → MAC TESTİ TAMAMLANDI"
+    )
+
+
+if __name__ == "__main__":
+    main()

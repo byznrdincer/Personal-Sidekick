@@ -122,13 +122,13 @@ def tts_stream(request: TTSRequest):
                 text=request.text,
                 language_id="tr",
                 exaggeration=0.50,
-                cfg_weight=0.30,
-                temperature=0.8,
+                cfg_weight=0.50,
+                temperature=0.3,
                 repetition_penalty=1.0,
                 top_p=1.0,
-                chunk_size=25,
-                context_window=5,
-                fade_duration=0.02,
+                chunk_size=10,
+                context_window=10,
+                fade_duration=0.0,
                 print_metrics=True,
             ):
                 pcm16 = (

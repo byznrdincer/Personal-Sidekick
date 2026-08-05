@@ -14,7 +14,7 @@ services:
       context: ./chatterbox
     container_name: voice-sidekick-chatterbox
     ports:
-      - "8011:8001"
+      - "8021:8001"
     volumes:
       - chatterbox-cache:/root/.cache/huggingface
     deploy:
