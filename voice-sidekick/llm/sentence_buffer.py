@@ -1,4 +1,4 @@
-from queue_service.redis_client import redis_client, TEXT_QUEUE
+from queue_service.redis_client import text_redis, TEXT_QUEUE
 
 
 MIN_CHARS = 60
@@ -22,7 +22,7 @@ class SentenceBuffer:
 
             chunk = self.buffer.strip()
 
-            redis_client.lpush(
+            text_redis.lpush(
                 TEXT_QUEUE,
                 chunk
             )
@@ -35,7 +35,7 @@ class SentenceBuffer:
 
         if self.buffer.strip():
 
-            redis_client.lpush(
+            text_redis.lpush(
                 TEXT_QUEUE,
                 self.buffer.strip()
             )
