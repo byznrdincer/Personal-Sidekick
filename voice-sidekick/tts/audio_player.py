@@ -32,12 +32,10 @@ class ContinuousAudioPlayer:
 
         self.underrun_count = 0
 
-
     def start(self):
 
         if self.stream is not None:
             return
-
 
         def callback(
             outdata,
@@ -52,100 +50,91 @@ class ContinuousAudioPlayer:
                     status
                 )
 
-
             output = np.zeros(
                 frames,
                 dtype=np.float32
             )
 
-
             filled = 0
 
-
-            # LOCK KALDIRILDI
             while filled < frames:
 
-                if (
-                    self.current_chunk is None
-                    or
-                    self.current_position >= len(self.current_chunk)
-                ):
+                with self.lock:
 
-                    if not self.chunks:
+                    if (
+                        self.current_chunk is None
+                        or
+                        self.current_position >= len(self.current_chunk)
+                    ):
 
-                        self.underrun_count += 1
+                        if self.chunks:
 
-                        print(
-                            "[UNDERRUN]",
-                            self.underrun_count
-                        )
+                            self.current_chunk = (
+                                self.chunks.popleft()
+                            )
 
-                        break
+                            self.current_position = 0
 
+                        else:
 
-                    self.current_chunk = (
-                        self.chunks.popleft()
+                            self.underrun_count += 1
+
+                            if self.underrun_count % 50 == 0:
+
+                                print(
+                                    "[UNDERRUN]",
+                                    self.underrun_count,
+                                    "| queued=",
+                                    self.queued_samples,
+                                )
+
+                            break
+
+                    available = (
+                        len(self.current_chunk)
+                        - self.current_position
                     )
 
-                    self.current_position = 0
+                    needed = frames - filled
 
+                    take = min(
+                        available,
+                        needed
+                    )
 
-                available = (
-                    len(self.current_chunk)
-                    -
-                    self.current_position
-                )
+                    output[
+                        filled:filled + take
+                    ] = self.current_chunk[
+                        self.current_position:
+                        self.current_position + take
+                    ]
 
-                needed = frames - filled
-
-                take = min(
-                    available,
-                    needed
-                )
-
-
-                output[
-                    filled:filled + take
-                ] = self.current_chunk[
-                    self.current_position:
-                    self.current_position + take
-                ]
-
-
-                self.current_position += take
-                self.queued_samples -= take
+                    self.current_position += take
+                    self.queued_samples -= take
 
                 filled += take
 
-
             outdata[:, 0] = output
-
-
 
         self.stream = sd.OutputStream(
             samplerate=self.sample_rate,
             channels=1,
             dtype="float32",
             callback=callback,
-            blocksize=2048,
+            blocksize=4096,
         )
-
-
 
     def add_audio(self, pcm_bytes):
 
         if not pcm_bytes:
             return
 
-
         usable_length = len(pcm_bytes) - (
             len(pcm_bytes) % 2
         )
 
-
         if usable_length <= 0:
             return
-
 
         audio = (
             np.frombuffer(
@@ -153,10 +142,8 @@ class ContinuousAudioPlayer:
                 dtype="<i2",
             )
             .astype(np.float32)
-            /
-            32768.0
+            / 32768.0
         )
-
 
         with self.lock:
 
@@ -166,19 +153,29 @@ class ContinuousAudioPlayer:
 
             buffered_samples = self.queued_samples
 
-
-            print(
-                "[PLAYER QUEUE]",
-                len(self.chunks),
-                "samples=",
-                self.queued_samples
+            buffered_seconds = (
+                buffered_samples / self.sample_rate
             )
 
+            print(
+
+                "[PLAYER QUEUE]",
+
+                len(self.chunks),
+
+                "| samples=",
+
+                buffered_samples,
+
+                "| seconds=",
+
+                round(buffered_seconds, 2)
+
+            )
 
         if (
             not self.started
-            and
-            buffered_samples >= self.prebuffer_samples
+            and buffered_samples >= self.prebuffer_samples
         ):
 
             self.stream.start()
@@ -186,12 +183,17 @@ class ContinuousAudioPlayer:
             self.started = True
 
             print(
+
                 "[AUDIO START]",
-                buffered_samples / self.sample_rate,
+
+                round(
+                    buffered_samples / self.sample_rate,
+                    2
+                ),
+
                 "seconds"
+
             )
-
-
 
     def stop(self):
 
@@ -205,14 +207,12 @@ class ContinuousAudioPlayer:
 
             time.sleep(0.05)
 
-
         if self.stream is not None:
 
             if self.started:
                 self.stream.stop()
 
             self.stream.close()
-
 
         self.stream = None
         self.started = False

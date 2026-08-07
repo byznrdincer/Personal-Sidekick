@@ -1,7 +1,7 @@
 from queue_service.redis_client import text_redis, TEXT_QUEUE
 
 
-MIN_CHARS = 60
+MIN_CHARS = 40
 
 
 class SentenceBuffer:

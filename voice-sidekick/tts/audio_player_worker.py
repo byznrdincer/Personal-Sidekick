@@ -7,7 +7,7 @@ from tts.audio_player import ContinuousAudioPlayer
 
 
 player = ContinuousAudioPlayer(
-    prebuffer_seconds=3.0
+    prebuffer_seconds=0.2
 )
 
 player.start()
