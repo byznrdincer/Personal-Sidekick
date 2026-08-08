@@ -12,18 +12,31 @@ from tts.tts_normalizer import normalize_tts_text
 
 URL = "http://127.0.0.1:8021/tts/fast"
 
-
 while True:
 
     _, text = text_redis.brpop(TEXT_QUEUE)
 
-    start = time.time()
+    queue_time = time.time()
 
-    print(f"[ORIGINAL] {text}")
+    print(
+        f"\n[TTS START] {queue_time:.3f}"
+    )
+
+    print(
+        f"[ORIGINAL] chars={len(text)} "
+        f"| words={len(text.split())} "
+        f"| {repr(text)}"
+    )
 
     text = normalize_tts_text(text)
 
-    print(f"[NORMALIZED] {text}")
+    print(
+        f"[NORMALIZED] chars={len(text)} "
+        f"| words={len(text.split())} "
+        f"| {repr(text)}"
+    )
+
+    start = time.time()
 
     try:
 
@@ -39,13 +52,32 @@ while True:
 
             audio_bytes = response.content
 
+            generation_time = time.time() - start
+
+            audio_seconds = (
+                len(audio_bytes) / 2 / 24000
+            )
+
+            rtf = generation_time / audio_seconds
+
             print(
-                f"[LATENCY] {time.time() - start:.2f} saniye"
+                f"[GENERATION] "
+                f"{generation_time:.2f} saniye"
             )
 
             print(
-                "[REDIS PUSH]",
-                len(audio_bytes)
+                f"[AUDIO] "
+                f"{audio_seconds:.2f} saniye"
+            )
+
+            print(
+                f"[RTF] "
+                f"{rtf:.2f}"
+            )
+
+            print(
+                f"[REDIS PUSH] "
+                f"{len(audio_bytes)} byte"
             )
 
             audio_redis.rpush(
