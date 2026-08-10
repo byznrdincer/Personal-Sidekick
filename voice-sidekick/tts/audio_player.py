@@ -195,6 +195,10 @@ class ContinuousAudioPlayer:
 
             )
 
+    def remaining_seconds(self):
+        with self.lock:
+            return self.queued_samples / self.sample_rate
+
     def stop(self):
 
         while True:
