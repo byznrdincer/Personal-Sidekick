@@ -1,1 +1,0 @@
-Bugün rock çalıştım.
