@@ -79,15 +79,7 @@ class ContinuousAudioPlayer:
 
                             self.underrun_count += 1
 
-                            if self.underrun_count % 50 == 0:
-
-                                print(
-                                    "[UNDERRUN]",
-                                    self.underrun_count,
-                                    "| queued=",
-                                    self.queued_samples,
-                                )
-
+                            # Boştayken terminal girişini bozacak log yazdırma.
                             break
 
                     available = (

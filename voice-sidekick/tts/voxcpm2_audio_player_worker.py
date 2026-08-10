@@ -1,3 +1,7 @@
+import time
+
+import redis
+
 from queue_service.redis_client import audio_redis
 from tts.audio_player import ContinuousAudioPlayer
 
@@ -15,9 +19,20 @@ print("[VOXCPM2 AUDIO] Worker hazır")
 
 
 while True:
-    _, audio_bytes = audio_redis.blpop(
-        VOXCPM2_AUDIO_QUEUE
-    )
+    try:
+        result = audio_redis.blpop(
+            VOXCPM2_AUDIO_QUEUE,
+            timeout=5,
+        )
+    except redis.exceptions.RedisError as error:
+        print("[REDIS ERROR] audio queue:", error)
+        time.sleep(1)
+        continue
+
+    if result is None:
+        continue
+
+    _, audio_bytes = result
 
     print(
         "[VOXCPM2 REDIS AUDIO]",

@@ -1,5 +1,6 @@
 import time
 
+import redis
 import requests
 
 from queue_service.redis_client import (
@@ -21,7 +22,20 @@ def main():
     print("[VOXCPM2 TTS] Worker hazır")
 
     while True:
-        _, text = text_redis.brpop(TEXT_QUEUE)
+        try:
+            result = text_redis.brpop(
+                TEXT_QUEUE,
+                timeout=5,
+            )
+        except redis.exceptions.RedisError as error:
+            print("[REDIS ERROR] text queue:", error)
+            time.sleep(1)
+            continue
+
+        if result is None:
+            continue
+
+        _, text = result
 
         print(
             f"\n[VOXCPM2 START] "
