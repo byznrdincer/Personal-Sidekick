@@ -46,3 +46,4 @@
 .idea/
 
 **/.playwright-mcp/
+dump.rdb
