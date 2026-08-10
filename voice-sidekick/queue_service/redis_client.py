@@ -16,4 +16,3 @@ audio_redis = redis.Redis(
 
 TEXT_QUEUE = "text_queue"
 
-AUDIO_QUEUE = "audio_queue"

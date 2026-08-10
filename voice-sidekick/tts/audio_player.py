@@ -10,7 +10,7 @@ class ContinuousAudioPlayer:
 
     def __init__(
         self,
-        sample_rate=24000,
+        sample_rate=48000,
         prebuffer_seconds=3.0,
     ):
         self.sample_rate = sample_rate

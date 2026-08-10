@@ -10,7 +10,6 @@ TTS_REPLACEMENTS = {
     "h200": "H iki yüz",
     "webrtc": "web r t c",
     "pcm16": "pi ci em on altı",
-    "chatterbox": "Çatterboks",
     "whisper": "Vispır",
     "openai": "Open ay",
 }
